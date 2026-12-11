@@ -1,0 +1,30 @@
+name: Software checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Compile Python
+        run: python -m compileall -q scripts subscriber publisher tests
+      - name: Check shell syntax
+        run: |
+          for script in scripts/*.sh publisher/*.sh install-host-publisher.sh; do
+            bash -n "$script" || exit 1
+          done
+      - name: Verify generated host installer
+        run: |
+          python scripts/build-host-installer.py
+          git diff --exit-code -- install-host-publisher.sh

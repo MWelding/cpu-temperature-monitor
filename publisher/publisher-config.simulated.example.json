@@ -1,0 +1,9 @@
+{
+  "mode": "simulated",
+  "broker_ip": "10.152.33.191",
+  "broker_port": 1883,
+  "username": "classroom",
+  "password": "CHANGE_ME",
+  "topic": "classroom/cpu/temperature",
+  "source": "ak12isst-simulated"
+}

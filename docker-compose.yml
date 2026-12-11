@@ -1,0 +1,49 @@
+name: cpu-monitor
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "${VM_IP:?Run setup first}:1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/passwords:/mosquitto/config/passwords:ro
+      - mqtt_data:/mosquitto/data
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run setup first}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-monitoring}
+      MYSQL_USER: ${MYSQL_USER:-monitor}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run setup first}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1 FROM measurements LIMIT 1"']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+  subscriber:
+    build: ./subscriber
+    restart: unless-stopped
+    init: true
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_USER: ${MQTT_USER:-classroom}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?Run setup first}
+      MQTT_TOPIC: ${MQTT_TOPIC:-classroom/cpu/temperature}
+      DB_HOST: mysql
+      DB_USER: ${MYSQL_USER:-monitor}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Run setup first}
+      DB_NAME: ${MYSQL_DATABASE:-monitoring}
+volumes:
+  mysql_data:
+  mqtt_data:

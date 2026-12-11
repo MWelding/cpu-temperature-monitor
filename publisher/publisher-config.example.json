@@ -1,0 +1,9 @@
+{
+  "broker_ip": "192.168.1.105",
+  "broker_port": 1883,
+  "username": "classroom",
+  "password": "CHANGE_ME",
+  "topic": "classroom/cpu/temperature",
+  "sensor_group": "coretemp",
+  "sensor_label": "Package id 0"
+}

@@ -1,0 +1,12 @@
+.env
+mosquitto/passwords
+publisher/publisher-config.json
+publisher-config.json
+publisher-config.json.tmp
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+venv/
+.pytest_cache/
+/submission/
