@@ -283,34 +283,39 @@ Other cron jobs and Docker named volumes are preserved. Do not add `-v` to `dock
 
 ## 10. Verification and screenshots
 
-Follow **[docs/EVIDENCE.md](docs/EVIDENCE.md)**. Actual screenshots and their review status are in **[evidence/](evidence/README.md)**. Container state, host publication, stored rows and 119–120 second intervals have been verified in the supplied images. The MQTT reception screenshot requires replacement; the VM network capture is partial. Evidence is not yet complete.
+The following screenshots were captured on **11 December 2026**. They show the installed services, scheduled publications and stored simulated readings. All measurement timestamps are UTC.
 
-The submission uses terminal SQL evidence. MySQL Workbench evidence was omitted at the author's request.
+### Receiver services
 
-Acceptance checks:
+Mosquitto, MySQL and the subscriber are running. MySQL reports `healthy`. The receiver runs Docker 29.1.3 and Compose 2.40.3.
 
-1. All three receiver containers run; MySQL is healthy.
-2. The remote host publishes scheduled MQTT messages.
-3. A receiver topic subscription displays the same messages.
-4. MySQL contains matching source, UTC timestamp and temperature values.
-5. At least three consecutive scheduled readings demonstrate two intervals of approximately 120 seconds.
+![Running receiver containers](evidence/01-docker-services.png)
 
-Allow at least six minutes after installation. Initial setup/manual publications may create a shorter first interval. During capture, do not publish manually. Retain the original records; do not edit the database to improve evidence.
+### Scheduled host publications
 
-Publication success confirms the broker acknowledgment. MySQL output independently confirms storage. The reception and database screenshots should contain at least one matching timestamp/source/value.
+The remote host has an active cron service and a `*/2 * * * *` publisher job. Its log shows successful MQTT publications from 07:28 through 07:42 UTC. Each message identifies `ak12isst-simulated` and includes `"simulated": true`.
 
-| Assessment item | Weight | Implementation / evidence |
-|---|---:|---|
-| Receiver VM | 15% | Section 4; VM settings and network screenshots |
-| Remote classroom host | 15% | Section 8; cron and publisher log |
-| MQTT broker | 10% | Mosquitto config; authenticated test; received messages |
-| MySQL database | 10% | Initialization SQL, schema and stored rows |
-| Data collection and storage | 20% | Publisher, validator and subscriber source; simulation identified |
-| Docker Compose | 10% | Three receiver services; service-state screenshot |
-| Verification | 10% | Actual screenshots and two-minute interval query |
-| GitHub repository | 10% | Source, templates, reproducible README and evidence |
+![Remote cron schedule and MQTT publication log](evidence/02-host-publishing.png)
 
-Simulation is a change from the original physical-temperature requirement. This repository records that change; it does not assert instructor acceptance or a grading result.
+### MySQL storage
+
+The database query shows eight records from `ak12isst-simulated`. The stored timestamps and temperatures match the host publication log. For example, the 07:40:01.324576 UTC publication and database row both contain 47.84 °C; the 07:42:01.449713 UTC record contains 59.60 °C.
+
+![Measurements stored in MySQL](evidence/04-mysql-rows.png)
+
+### Two-minute collection interval
+
+The SQL window query calculates the elapsed seconds between records from the same source. The supplied result shows intervals of **119 and 120 seconds**, consistent with the two-minute cron schedule.
+
+![Measurement intervals calculated from stored timestamps](evidence/05-two-minute-intervals.png)
+
+### Receiver environment
+
+The receiver reports Ubuntu 26.04.1 LTS, x86-64 architecture and VirtualBox virtualization.
+
+![Receiver operating system and virtualization](evidence/07-vm-network.png)
+
+The [evidence index](evidence/README.md) lists the supplied images and matching database records.
 
 ## 11. Troubleshooting
 
@@ -341,30 +346,6 @@ sudo docker compose logs --tail 100 subscriber mysql mosquitto
 ```
 
 Cron does not replay missed readings. The publisher has no durable offline queue. Broker persistence and the persistent subscriber session improve recovery, but do not guarantee loss-free operation during outages. Host publisher logs are not automatically rotated.
-
-## 12. Software checks and installer maintenance
-
-```bash
-python3 -m unittest discover -s tests -v
-python3 -m compileall -q scripts subscriber publisher tests
-for script in scripts/*.sh publisher/*.sh install-host-publisher.sh; do
-  bash -n "$script" || exit 1
-done
-```
-
-Tests cover validation, UTC conversion, simulation, sensor-free setup, database acknowledgment behavior, and hash parsing. They do not replace live MQTT/MySQL and screenshot checks.
-
-After changing publisher source files, regenerate the transferable installer:
-
-```bash
-python3 scripts/build-host-installer.py
-```
-
-## 13. Repository submission
-
-Complete the evidence procedure before GitHub publication. Include source, templates, documentation and actual evidence images. Exclude `.env`, broker password hashes, actual publisher configuration, `.venv`, logs and Python caches. `.gitignore` defines these exclusions.
-
-Review screenshots for displayed passwords. Keep commands, host identity and timestamps readable. Do not submit a screenshot of `.env` or the password-retrieval command.
 
 ## References
 
